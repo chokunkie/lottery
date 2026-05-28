@@ -54,7 +54,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     clearInterval(timerInterval);
                     isTimerRunning = false;
                     btnTimerStart.innerHTML = 'หมดเวลา!';
-                    // Optional: play siren sound
+                    // Auto spin if exactly 1 ticket
+                    if (tickets.length === 1) {
+                        alert('หมดเวลา! มีผู้ซื้อโพยแค่คนเดียว ได้รับรางวัลไปเลย!');
+                        spinBtn.click();
+                    }
                 }
             }, 1000);
         }
@@ -169,7 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
     spinBtn.addEventListener('click', () => {
         // Validation check
         if (tickets.length === 0) {
-            if(!confirm('ยังไม่มีใครซื้อโพยเลย ยืนยันที่จะสุ่มไหม?')) return;
+            alert('ยังไม่มีใครซื้อโพยเลยครับ');
+            return;
         }
 
         spinBtn.disabled = true;
@@ -177,13 +182,10 @@ document.addEventListener('DOMContentLoaded', () => {
         resultDisplay.classList.add('hidden');
         winnersCard.classList.add('hidden');
 
-        // Random 3 digits
-        const digits = [
-            Math.floor(Math.random() * 10),
-            Math.floor(Math.random() * 10),
-            Math.floor(Math.random() * 10)
-        ];
-        const winningNumberStr = digits.join('');
+        // Pick one winning ticket
+        const winningTicket = tickets[Math.floor(Math.random() * tickets.length)];
+        const winningNumberStr = winningTicket.number;
+        const digits = winningNumberStr.split('').map(Number);
 
         slots.forEach(slot => {
             slot.style.transition = 'none';
@@ -211,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
             spinBtn.textContent = 'สุ่มรอบต่อไป!';
 
             // Calculate winners
-            calculateAndShowWinners(winningNumberStr);
+            calculateAndShowWinners(winningTicket);
             
             // Auto stop timer if running
             if (isTimerRunning) {
@@ -221,62 +223,80 @@ document.addEventListener('DOMContentLoaded', () => {
         }, maxAnimationTime + 200);
     });
 
-    function calculateAndShowWinners(winningStr) {
-        const winningNum = parseInt(winningStr, 10);
-        const winningLast2 = winningStr.slice(1);
-        
-        let results = [];
-        
-        tickets.forEach(ticket => {
-            const tNumStr = ticket.number;
-            const tNum = parseInt(tNumStr, 10);
-            const tLast2 = tNumStr.slice(1);
-            
-            let reward = 0;
-            let reason = '';
-            
-            if (tNumStr === winningStr) {
-                reward = 50;
-                reason = 'รางวัลที่ 1 (3 ตัวตรง)';
-            } else if (tLast2 === winningLast2) {
-                reward = 20;
-                reason = 'รางวัลปลอบใจ (ท้าย 2 ตัว)';
-            } else if (tNum === winningNum + 1 || tNum === winningNum - 1) {
-                reward = 10;
-                reason = 'รางวัลเฉียดตาย (±1)';
-            }
-            
-            if (reward > 0) {
-                results.push({
-                    group: ticket.group,
-                    number: tNumStr,
-                    reward,
-                    reason
-                });
-            }
-        });
+    function calculateAndShowWinners(winningTicket) {
+        let results = [{
+            group: winningTicket.group,
+            number: winningTicket.number,
+            reward: 20,
+            reason: 'ผู้โชคดีรอบนี้!'
+        }];
 
         // Render winners
         winnersListEl.innerHTML = '';
-        if (results.length === 0) {
-            winnersListEl.innerHTML = '<p class="empty-msg">เจ้ามือกินเรียบ! ไม่มีใครถูกรางวัลรอบนี้</p>';
-        } else {
-            results.sort((a,b) => b.reward - a.reward); // highest reward first
-            
-            results.forEach(res => {
-                const div = document.createElement('div');
-                div.className = 'winner-item';
-                div.innerHTML = `
-                    <div class="winner-header">
-                        <span>กลุ่ม ${res.group} (เลข ${res.number})</span>
-                        <span class="reward-text">+${res.reward} ลูกอม</span>
-                    </div>
-                    <div class="winner-reason">${res.reason}</div>
-                `;
-                winnersListEl.appendChild(div);
-            });
-        }
+        
+        results.forEach(res => {
+            const div = document.createElement('div');
+            div.className = 'winner-item';
+            div.innerHTML = `
+                <div class="winner-header">
+                    <span>กลุ่ม ${res.group} (เลข ${res.number})</span>
+                    <span class="reward-text">+${res.reward} แต้ม</span>
+                </div>
+                <div class="winner-reason">${res.reason}</div>
+            `;
+            winnersListEl.appendChild(div);
+        });
         
         winnersCard.classList.remove('hidden');
+    }
+
+    // --- Card Game Logic ---
+    const cardsGrid = document.getElementById('cards-grid');
+    const btnResetCards = document.getElementById('btn-reset-cards');
+    let cardValues = [];
+    let hasFlipped = false;
+
+    function initCards() {
+        if (!cardsGrid) return;
+        cardsGrid.innerHTML = '';
+        hasFlipped = false;
+        // 10 cards: one 20, one 10, one 5, seven 0s
+        cardValues = [20, 10, 5, 0, 0, 0, 0, 0, 0, 0];
+        // shuffle
+        cardValues.sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < 10; i++) {
+            const card = document.createElement('div');
+            card.className = 'flip-card';
+            card.innerHTML = `
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">?</div>
+                    <div class="flip-card-back val-${cardValues[i]}">
+                        ${cardValues[i] > 0 ? '+' + cardValues[i] : '0'}
+                    </div>
+                </div>
+            `;
+            card.addEventListener('click', () => {
+                if (hasFlipped) return;
+                hasFlipped = true;
+                card.classList.add('flipped');
+                setTimeout(() => {
+                    if (cardValues[i] > 0) {
+                        alert(`ยินดีด้วย! คุณเปิดได้ +${cardValues[i]} แต้ม`);
+                    } else {
+                        alert('เสียใจด้วย คุณเปิดไม่ได้แต้ม');
+                    }
+                    // reveal others
+                    const allCards = cardsGrid.querySelectorAll('.flip-card');
+                    allCards.forEach(c => c.classList.add('flipped'));
+                }, 800);
+            });
+            cardsGrid.appendChild(card);
+        }
+    }
+
+    if (cardsGrid) {
+        initCards();
+        btnResetCards.addEventListener('click', initCards);
     }
 });
