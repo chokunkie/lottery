@@ -2,6 +2,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- State ---
     let tickets = []; // Array of { group: "1", number: "123" }
     
+    const groupNames = {
+        "1": "ครองแครงพินาศ",
+        "2": "บ้านท้ายบ้าบิ่น",
+        "3": "บ้านครองแครงกะทิสด",
+        "4": "บ้านขนมเปียกปูน",
+        "5": "บ้านบัวลอยไข่หวาน",
+        "6": "บ้านโรตีท้ายบังบ่าว",
+        "7": "บ้านsugar",
+        "8": "บ้านมาการอง อุอิ",
+        "9": "บ้านครองแครง",
+        "10": "บ้านลอดช่อง"
+    };
+    
     // --- DOM Elements ---
     const spinBtn = document.getElementById('spin-btn');
     const resultDisplay = document.getElementById('result-display');
@@ -110,8 +123,10 @@ document.addEventListener('DOMContentLoaded', () => {
         [...tickets].reverse().forEach(t => {
             const div = document.createElement('div');
             div.className = 'ticket-item';
+            const groupName = groupNames[t.group] || t.group;
+            const displayGroup = isNaN(t.group) ? t.group : `กลุ่ม ${t.group} - ${groupName}`;
             div.innerHTML = `
-                <span class="t-group">กลุ่ม ${t.group}</span>
+                <span class="t-group">${displayGroup}</span>
                 <span class="t-num">${t.number}</span>
             `;
             ticketListEl.appendChild(div);
@@ -237,9 +252,11 @@ document.addEventListener('DOMContentLoaded', () => {
         results.forEach(res => {
             const div = document.createElement('div');
             div.className = 'winner-item';
+            const groupName = groupNames[res.group] || res.group;
+            const displayGroup = isNaN(res.group) ? res.group : `กลุ่ม ${res.group} - ${groupName}`;
             div.innerHTML = `
                 <div class="winner-header">
-                    <span>กลุ่ม ${res.group} (เลข ${res.number})</span>
+                    <span>${displayGroup} (เลข ${res.number})</span>
                     <span class="reward-text">+${res.reward} แต้ม</span>
                 </div>
                 <div class="winner-reason">${res.reason}</div>
